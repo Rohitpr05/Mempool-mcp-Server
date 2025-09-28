@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bitcoin Mempool Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .refresh-btn {
+            background: #f7931a;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            display: block;
+            margin: 0 auto 30px;
+            transition: all 0.3s ease;
+        }
+        
+        .refresh-btn:hover {
+            background: #e8830e;
+            transform: translateY(-2px);
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .card h3 {
+            color: #2a5298;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 10px;
+        }
+        
+        .price-display {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #f7931a;
+            text-align: center;
+            margin: 10px 0;
+        }
+        
+        .stat-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .stat-item {
+            text-align: center;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .stat-label {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        
+        .stat-value {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #2a5298;
+        }
+        
+        .loading {
+            text-align: center;
+            color: #666;
+            font-style: italic;
+        }
+        
+        .error {
+            color: #dc3545;
+            background: #f8d7da;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        
+        .blocks-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .block-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .block-height {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #2a5298;
+            margin-bottom: 5px;
+        }
+        
+        .fees-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .fee-item {
+            text-align: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .fee-priority {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        
+        .fee-value {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #2a5298;
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            .stat-grid, .fees-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Bitcoin Mempool Dashboard</h1>
+        
+        <button class="refresh-btn" onclick="refreshAll()">Refresh All Data</button>
+        
+        <div class="dashboard">
+            <!-- Bitcoin Price Card -->
+            <div class="card">
+                <h3>Bitcoin Price</h3>
+                <div id="price-content">
+                    <div class="loading">Loading price data...</div>
+                </div>
+            </div>
+            
+            <!-- Network Stats Card -->
+            <div class="card">
+                <h3>Network Statistics</h3>
+                <div id="stats-content">
+                    <div class="loading">Loading network stats...</div>
+                </div>
+            </div>
+            
+            <!-- Mempool Info Card -->
+            <div class="card">
+                <h3>Mempool Information</h3>
+                <div id="mempool-content">
+                    <div class="loading">Loading mempool data...</div>
+                </div>
+            </div>
+            
+            <!-- Transaction Fees Card -->
+            <div class="card">
+                <h3>Recommended Fees</h3>
+                <div id="fees-content">
+                    <div class="loading">Loading fee data...</div>
+                </div>
+            </div>
+            
+            <!-- Latest Blocks Card -->
+            <div class="card" style="grid-column: 1 / -1;">
+                <h3>Latest Blocks</h3>
+                <div id="blocks-content">
+                    <div class="loading">Loading latest blocks...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'https://mempool.space/api';
+        
+        async function fetchData(endpoint) {
+            try {
+                const response = await fetch(`${API_BASE}${endpoint}`);
+                if (!response.ok) throw new Error('Network response was not ok');
+                return await response.json();
+            } catch (error) {
+                console.error('Error fetching data:', error);
+                throw error;
+            }
+        }
+        
+        async function loadPrice() {
+            try {
+                const data = await fetchData('/v1/prices');
+                const usdPrice = data.USD;
+                const eurPrice = data.EUR;
+                
+                document.getElementById('price-content').innerHTML = `
+                    <div class="price-display">$${usdPrice.toLocaleString()}</div>
+                    <div class="stat-grid">
+                        <div class="stat-item">
+                            <div class="stat-label">USD</div>
+                            <div class="stat-value">$${usdPrice.toLocaleString()}</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">EUR</div>
+                            <div class="stat-value">€${eurPrice.toLocaleString()}</div>
+                        </div>
+                    </div>
+                `;
+            } catch (error) {
+                document.getElementById('price-content').innerHTML = `<div class="error">Error loading price data</div>`;
+            }
+        }
+        
+        async function loadStats() {
+            try {
+                const data = await fetchData('/v1/statistics');
+                const funded = data.funded_txo_sum;
+                const spent = data.spent_txo_sum;
+                const txCount = data.tx_count;
+                
+                document.getElementById('stats-content').innerHTML = `
+                    <div class="stat-grid">
+                        <div class="stat-item">
+                            <div class="stat-label">Total Transactions</div>
+                            <div class="stat-value">${txCount.toLocaleString()}</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Funded Outputs</div>
+                            <div class="stat-value">${(funded / 100000000).toFixed(2)}M BTC</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Spent Outputs</div>
+                            <div class="stat-value">${(spent / 100000000).toFixed(2)}M BTC</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Current Supply</div>
+                            <div class="stat-value">${((funded - spent) / 100000000).toFixed(2)}M BTC</div>
+                        </div>
+                    </div>
+                `;
+            } catch (error) {
+                document.getElementById('stats-content').innerHTML = `<div class="error">Error loading network statistics</div>`;
+            }
+        }
+        
+        async function loadMempool() {
+            try {
+                const data = await fetchData('/mempool');
+                const count = data.count;
+                const vsize = data.vsize;
+                const total_fee = data.total_fee;
+                
+                document.getElementById('mempool-content').innerHTML = `
+                    <div class="stat-grid">
+                        <div class="stat-item">
+                            <div class="stat-label">Pending Transactions</div>
+                            <div class="stat-value">${count.toLocaleString()}</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Total Size</div>
+                            <div class="stat-value">${(vsize / 1000000).toFixed(2)} MB</div>
+                        </div>
+                        <div class="stat-item" style="grid-column: 1 / -1;">
+                            <div class="stat-label">Total Fees</div>
+                            <div class="stat-value">${(total_fee / 100000000).toFixed(4)} BTC</div>
+                        </div>
+                    </div>
+                `;
+            } catch (error) {
+                document.getElementById('mempool-content').innerHTML = `<div class="error">Error loading mempool data</div>`;
+            }
+        }
+        
+        async function loadFees() {
+            try {
+                const data = await fetchData('/v1/fees/recommended');
+                
+                document.getElementById('fees-content').innerHTML = `
+                    <div class="fees-container">
+                        <div class="fee-item">
+                            <div class="fee-priority">Economy</div>
+                            <div class="fee-value">${data.economyFee} sat/vB</div>
+                        </div>
+                        <div class="fee-item">
+                            <div class="fee-priority">Standard</div>
+                            <div class="fee-value">${data.hourFee} sat/vB</div>
+                        </div>
+                        <div class="fee-item">
+                            <div class="fee-priority">Priority</div>
+                            <div class="fee-value">${data.fastestFee} sat/vB</div>
+                        </div>
+                    </div>
+                `;
+            } catch (error) {
+                document.getElementById('fees-content').innerHTML = `<div class="error">Error loading fee data</div>`;
+            }
+        }
+        
+        async function loadBlocks() {
+            try {
+                const data = await fetchData('/v1/blocks');
+                const blocks = data.slice(0, 6);
+                
+                const blocksHTML = blocks.map(block => `
+                    <div class="block-item">
+                        <div class="block-height">#${block.height}</div>
+                        <div class="stat-label">${new Date(block.timestamp * 1000).toLocaleTimeString()}</div>
+                        <div class="stat-label">${block.tx_count} txs</div>
+                    </div>
+                `).join('');
+                
+                document.getElementById('blocks-content').innerHTML = `
+                    <div class="blocks-container">${blocksHTML}</div>
+                `;
+            } catch (error) {
+                document.getElementById('blocks-content').innerHTML = `<div class="error">Error loading blocks data</div>`;
+            }
+        }
+        
+        async function refreshAll() {
+            const refreshBtn = document.querySelector('.refresh-btn');
+            refreshBtn.disabled = true;
+            refreshBtn.textContent = 'Refreshing...';
+            
+            try {
+                await Promise.all([
+                    loadPrice(),
+                    loadStats(),
+                    loadMempool(),
+                    loadFees(),
+                    loadBlocks()
+                ]);
+            } finally {
+                refreshBtn.disabled = false;
+                refreshBtn.textContent = 'Refresh All Data';
+            }
+        }
+        
+        // Load data when page loads
+        document.addEventListener('DOMContentLoaded', refreshAll);
+        
+        // Auto-refresh every 30 seconds
+        setInterval(refreshAll, 30000);
+    </script>
+</body>
+</html>
